@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>Evidencia pracovníkov</title>
+	<link rel="icon" href="favicona-enitech.png">
+	<link rel="stylesheet" href="Pracovnici.css">
+</head>
+
+<body>
+    <main>
+        <section id="zoznam">
+            <h1>Evidencia pracovníkov</h1>
+
+            <div class="tabulka">
+                <table aria-label="Pracovníci">
+                    <thead>
+                        <tr>
+                            <th scope="col">ID</th>
+                            <th scope="col">Meno</th>
+                            <th scope="col">Oddelenie</th>
+                            <th scope="col">Stav</th>
+                            <th scope="col">Akcia</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="riadky"></tbody>
+                </table>
+            </div>
+
+            <p id="prazdny-zoznam" hidden>
+                Nenašli sa žiadni pracovníci.
+            </p>
+
+        </section>
+
+        <p id="chyba" role="alert"></p>
+    </main>
+
+	<script src="Pracovnik.js"></script>
+
+	<script>
+		"use strict";
+
+		const oddelenia = ["IT", "Účtovníctvo", "Výroba"];
+
+		// Odkazy na HTML prvky.
+		const zoznam = document.getElementById("zoznam");
+		const riadky = document.getElementById("riadky");
+
+		const chyba = document.getElementById("chyba");
+
+		// Pole bude obsahovať výhradne objekty triedy Pracovnik.
+		let pracovnici = [];
+
+		async function volajApi(metoda, udaje) {
+			const nastavenia = { method: metoda };
+
+			if (udaje !== undefined) {
+				nastavenia.headers = {
+					"Content-Type": "application/json"
+				};
+				nastavenia.body = JSON.stringify(udaje);
+			}
+
+			const odpoved = await fetch("api/pracovnici.php", nastavenia);
+
+			let telo;
+			try {
+				telo = await odpoved.json();
+			} catch {
+				throw new Error("Server nevrátil platný JSON.");
+			}
+
+			if (!odpoved.ok) {
+				throw new Error(
+					telo.chyba || "Požiadavka zlyhala: HTTP " + odpoved.status
+				);
+			}
+			return telo;
+		}
+
+		async function nacitajPracovnikov() {
+			const udaje = await volajApi("GET");
+
+			return udaje.map(Pracovnik.zObjektu);
+		}
+
+		function zobrazZoznam() {
+			// Odstránime predchádzajúce riadky tabuľky.
+			riadky.replaceChildren();
+
+			for (let i = 0; i < pracovnici.length; i++) {
+				const pracovnik = pracovnici[i];
+
+				const riadok = document.createElement("tr");
+				let stavText = "Neaktívny";
+				if (pracovnik.aktivny) {
+					stavText = "Aktívny";
+				}
+
+				const hodnoty = [
+					pracovnik.id,
+					pracovnik.meno,
+					pracovnik.oddelenie,
+					stavText
+				];
+				for (let j = 0; j < hodnoty.length; j++) {
+					const bunka = document.createElement("td");
+
+					bunka.textContent = String(hodnoty[j]);
+					riadok.appendChild(bunka);
+				}
+
+				const akcia = document.createElement("td");
+				riadok.appendChild(akcia);
+				riadky.appendChild(riadok);
+			}
+		}
+
+		async function spustiAplikaciu() {
+			try {
+				pracovnici = await nacitajPracovnikov();
+				zobrazZoznam();
+			} catch (error) {
+				chyba.textContent =
+					"Zoznam pracovníkov sa nepodarilo načítať: " +
+					error.message;
+			}
+		}
+
+		spustiAplikaciu();		
+	</script>
+</body>
+</html>
