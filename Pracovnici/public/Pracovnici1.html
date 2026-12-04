@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
-    <title>Evidencia pracovníkov</title>
+    <title>Pracovnici1</title>
 	<link rel="icon" href="favicona-enitech.png">
 	<link rel="stylesheet" href="Pracovnici.css">
 </head>
@@ -65,7 +65,7 @@
 				nastavenia.body = JSON.stringify(udaje);
 			}
 
-			const odpoved = await fetch("api/pracovnici.php", nastavenia);
+			const odpoved = await fetch("/api/pracovnici.php", nastavenia);
 
 			let telo;
 			try {

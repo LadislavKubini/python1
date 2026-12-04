@@ -5,7 +5,6 @@ class Pracovnik {
     #oddelenie;
     #aktivny;
 
-    // Konštruktor s predvolenými hodnotami.
     constructor(
         id = 0,
         meno = "",
@@ -18,34 +17,16 @@ class Pracovnik {
         this.#aktivny = aktivny;
     }
 
-    // ID sa dá zvonka iba čítať.
-    get id() {
-        return this.#id;
-    }
+    get id() { return this.#id; }
 
-    get meno() {
-        return this.#meno;
-    }
+	get meno() { return this.#meno; }
+    set meno(hodnota) { this.#meno = hodnota; }
 
-    set meno(hodnota) {
-        this.#meno = hodnota;
-    }
+    get oddelenie() { return this.#oddelenie; }
+    set oddelenie(hodnota) { this.#oddelenie = hodnota; }
 
-    get oddelenie() {
-        return this.#oddelenie;
-    }
-
-    set oddelenie(hodnota) {
-        this.#oddelenie = hodnota;
-    }
-
-    get aktivny() {
-        return this.#aktivny;
-    }
-
-    set aktivny(hodnota) {
-        this.#aktivny = hodnota;
-    }
+    get aktivny() { return this.#aktivny; }
+    set aktivny(hodnota) { this.#aktivny = hodnota; }
 
     // Vytvorí samostatnú kópiu pracovníka.
     kopia() {
@@ -57,8 +38,7 @@ class Pracovnik {
         );
     }
 
-    // Určí podobu objektu pri JSON.stringify().
-    toJSON() {
+    toJSON() { // Určí podobu objektu pri JSON.stringify().
         return {
             id: this.#id,
             meno: this.#meno,
@@ -67,8 +47,7 @@ class Pracovnik {
         };
     }
 
-    // Z obyčajného objektu vytvorí inštanciu triedy.
-    static zObjektu(objekt) {
+    static zObjektu(objekt) { // Z obyčajného objektu vytvorí inštanciu triedy.
         return new Pracovnik(
             objekt.id,
             objekt.meno,
@@ -76,4 +55,12 @@ class Pracovnik {
             objekt.aktivny
         );
     }
+
+	equals(iny) {
+		return iny instanceof Pracovnik &&
+			this.#id === iny.id &&
+			this.#meno === iny.meno &&
+			this.#oddelenie === iny.oddelenie &&
+			this.#aktivny === iny.aktivny;
+	}
 }

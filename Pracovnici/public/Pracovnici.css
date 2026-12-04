@@ -43,13 +43,15 @@
         }
 
         table {
-            width: 100%;
+            width: auto;
             border-collapse: collapse;
             background: white;
         }
 
         th, td {
-            padding: 10px;
+			min-width: 60px;
+			max-width: 180px;
+            padding: 5px;
             border: 1px solid #b8c2cc;
             text-align: left;
         }
@@ -58,6 +60,10 @@
             background: #e8eef7;
         }
 
+		td {
+			overflow-wrap: anywhere;
+		}
+		
         form {
             max-width: 420px;
         }
