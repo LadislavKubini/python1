@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="sk">
+<head>
+	<meta charset="utf-8">
+	<title>ReactTable7</title>
+	<link rel="icon" href="../favicona-enitech.png">
+	<link rel="stylesheet" href="../Pracovnici.css">
+</head>
+<body>
+	<div id="pracovnik-tableId"></div>
+	<p id="someMsgId"></p>
+	<p id="errMsgId"></p>
+
+	<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+	<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+	<script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+	<script src="../Pracovnik.js"></script>
+
+	<script type="text/babel">
+    	const { useEffect, useState } = React;
+		let loadDB = true;
+		
+		async function volajApiOld(metoda, data) {  // napr. GET
+			const reply = await fetch("/api/pracovnici.php", {method: metoda});
+			let api_json;
+
+			try {
+				api_json = await reply.json();
+			} catch {
+				throw new Error("Server nevrátil platný JSON.");
+			}
+			if (!reply.ok) {
+				throw new Error(
+					api_json.chyba || "Požiadavka zlyhala: HTTP " + reply.status
+				);
+			}
+
+			return api_json;
+		}
+
+		async function volajApi(metoda, data) {
+			const nastavenia = { method: metoda }; // GET, PUT
+
+			if (data !== undefined) { // data obsahuje iba PUT
+				nastavenia.headers = { "Content-Type": "application/json" };
+				nastavenia.body = JSON.stringify(data);
+			}
+			const reply = await fetch("/api/pracovnici.php", nastavenia);
+			let api_json;
+
+			try {
+				api_json = await reply.json();
+			} catch {
+				throw new Error("Server nevrátil platný JSON.");
+			}
+			if (!reply.ok) {
+				throw new Error(
+					api_json.chyba || "Požiadavka zlyhala: HTTP " + reply.status
+				);
+			}
+
+			return api_json;
+		}
+
+		async function nacitajPracovnikov() {
+			const udaje = await volajApi("GET");
+			return udaje.map(udaj => Pracovnik.zObjektu(udaj));
+		}
+
+		function Main() {
+			console.log("Main() 1")
+			const [pracovnici, setPracovnici] = useState([]);
+			const [chyba, setChyba] = useState("");
+			const [sprava, setSprava] = useState("");
+			const [vybranyId, setVybranyId] = useState(null);
+
+			const bDetail = (vybranyId !== null);
+
+			const vybranyPracovnik = pracovnici.find(
+				pracovnik => (pracovnik.id === vybranyId)
+			);
+
+			function showDetail(id) { 
+				console.log("showDetail sprava:", JSON.stringify(sprava));
+				setVybranyId(id);
+				setSprava("");
+				setChyba("");
+			}
+
+			function showList() { 
+				console.log("showList sprava:", JSON.stringify(sprava));
+				setVybranyId(null);
+				setSprava("");
+				setChyba("");
+			}
+
+			useEffect(() => {
+				const errMsg = document.getElementById("errMsgId");
+				if (errMsg) {
+					errMsg.textContent = chyba.trim();
+				}
+			}, [chyba]);
+
+			useEffect(() => {
+				console.log("sprava v efekte:", JSON.stringify(sprava));
+				const msg = document.getElementById("someMsgId");
+				if (msg) {
+					msg.textContent = sprava.trim();
+				}
+			}, [sprava]);
+
+			function LoadPracovnici() {
+				if (loadDB) {
+					async function GET_Pracovnici() {
+						console.log("GET_Pracovnici");
+						loadDB = false;
+						try {
+							const objekty = await nacitajPracovnikov();
+							setPracovnici(objekty);
+							setSprava("Pracovnici boli nacitani");
+						} catch (error) {
+							setChyba("Zoznam pracovníkov sa nepodarilo načítať: " + error.message);
+						}
+					}
+					GET_Pracovnici();
+				}
+			}
+
+			LoadPracovnici();
+
+			const tabulka = (
+				<div hidden={bDetail}>
+					<table>
+						<thead>
+							<tr>
+								<th>ID</th>
+								<th>Meno</th>
+								<th>Oddelenie</th>
+								<th>Aktívny</th>
+								<th>Akcia</th>
+							</tr>
+						</thead>
+						<tbody>
+							{pracovnici.map(pracovnik => (
+								<tr key={pracovnik.id}>
+									<td>{pracovnik.id}</td>
+									<td>{pracovnik.meno}</td>
+									<td>{pracovnik.oddelenie}</td>
+									<td>{pracovnik.aktivny ? "Áno" : "Nie"}</td>
+									<td><button type="button" onClick={() => showDetail(pracovnik.id)}>Detail</button> </td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			);
+
+			async function ulozPracovnika(event) {
+				console.log("UlozPracovnika()");
+  				event.preventDefault();
+				const udajeFormulara = new FormData(event.currentTarget);
+				const meno = udajeFormulara.get("meno");
+				const oddelenie = udajeFormulara.get("oddelenie");
+				const aktivny = udajeFormulara.get("aktivny") === "true";
+
+				const zmenenyPracovnik = new Pracovnik(
+					vybranyPracovnik.id,
+					meno,
+					oddelenie,
+					aktivny
+				);
+
+				if (!zmenenyPracovnik.equals(vybranyPracovnik)) {
+					try {
+						await volajApi("PUT", zmenenyPracovnik.toJSON());
+						setSprava("Zmeny boli uložené.");
+						loadDB = true;
+					} catch (error) {
+						setChyba("Zmeny sa nepodarilo uložiť: " + error.message);
+					}
+				}
+				else {
+					setChyba("Nic sa neulozilo, ziadna zmena v udajoch");
+				}
+			}
+
+			const detailForm = vybranyPracovnik ? (
+				<div hidden={!bDetail}>
+					<form id="formular" noValidate onSubmit={ulozPracovnika}>
+						<h1>Detail pracovníka</h1>
+
+						<label htmlFor="pracovnik-id">ID</label>
+						<input id="pracovnik-id" type="text" value={vybranyPracovnik.id} readOnly />
+
+						<label htmlFor="meno">Meno</label>
+						<input id="meno" name="meno" type="text" maxLength="100" required defaultValue={vybranyPracovnik.meno}/>
+
+						<label htmlFor="oddelenie">Oddelenie</label>
+						<select id="oddelenie" name="oddelenie" defaultValue={vybranyPracovnik.oddelenie}>
+							<option value="IT">IT</option>
+							<option value="Účtovníctvo">Účtovníctvo</option>
+							<option value="Výroba">Výroba</option>
+						</select>
+
+						<label htmlFor="aktivny">Stav</label>
+						<select id="aktivny" name="aktivny" defaultValue={String(vybranyPracovnik.aktivny)}>
+							<option value="true">Aktívny</option>
+							<option value="false">Neaktívny</option>
+						</select>
+
+						<div className="akcie">
+							<button type="button" onClick={showList}>Späť na zoznam</button> 
+							<button type="submit">Uložiť</button>				
+						</div>
+					</form>
+				</div>
+			) : (
+				""
+			);
+
+			console.log("Main() 2");
+			return (
+				<>
+					{tabulka}
+					{detailForm}
+				</>
+			);
+		}
+
+		ReactDOM.createRoot( document.querySelector("#pracovnik-tableId") ).render(<Main />);
+  </script>
+</body>
+</html>
