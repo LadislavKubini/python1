@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <title>ReactTableDetail</title>
+  <link rel="icon" href="../favicona-enitech.png">
+  <link rel="stylesheet" href="../Pracovnici.css">
+</head>
+<body>
+  <div id="pracovnik-table"></div>
+  <div id="pracovnik-detail" hidden></div>
+  <p id="someMessage"></p>
+
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+  <script src="../Pracovnik.js"></script>
+
+  <script type="text/babel">
+	const { useEffect, useState } = React;
+	const { createPortal } = ReactDOM;
+
+	async function volajApi(metoda, udaje) {
+		const nastavenia = { method: metoda };
+
+		if (udaje !== undefined) {
+			nastavenia.headers = {
+			"Content-Type": "application/json"
+			};
+			nastavenia.body = JSON.stringify(udaje);
+		}
+
+		const odpoved = await fetch("/api/pracovnici.php", nastavenia);
+
+		let telo;
+
+		try {
+			telo = await odpoved.json();
+		} catch {
+			throw new Error("Server nevrátil platný JSON.");
+		}
+
+		if (!odpoved.ok) {
+			throw new Error(
+			telo.chyba || "Požiadavka zlyhala: HTTP " + odpoved.status
+			);
+		}
+
+		return telo;
+	}
+
+	function CreateTable() {
+		const [pracovnici, nastavPracovnikov] = useState([]);
+		const [chyba, nastavChybu] = useState("");
+		const [vybranyId, nastavVybranyId] = useState(null);
+		const [formular, nastavFormular] = useState({
+			meno: "",
+			oddelenie: "IT",
+			aktivny: true
+		});
+
+		const detailElement = document.getElementById("pracovnik-detail");
+
+		useEffect(() => {
+			async function nacitajPracovnikov() {
+			try {
+				const udaje = await volajApi("GET");
+				nastavPracovnikov(
+				udaje.map(udaj => Pracovnik.zObjektu(udaj))
+				);
+			} catch (error) {
+				nastavChybu(
+				"Zoznam pracovníkov sa nepodarilo načítať: " + error.message
+				);
+			}
+			}
+
+			nacitajPracovnikov();
+		}, []);
+
+		// Pri zmene http adresy, napr. na #pracovnik/3, otvorí príslušný detail.
+		// Pri návrate na #zoznam detail zavrie.
+		useEffect(() => {
+			function nastavPodlaAdresy() {
+				const zhoda = location.hash.match(/^#pracovnik\/(.+)$/);
+
+				if (!zhoda) {
+					nastavVybranyId(null);
+					return;
+				}
+
+				const pracovnik = pracovnici.find(
+					p => String(p.id) === zhoda[1]
+				);
+
+				if (pracovnik) {
+					nastavVybranyId(pracovnik.id);
+					nastavFormular({
+					meno: pracovnik.meno,
+					oddelenie: pracovnik.oddelenie,
+					aktivny: pracovnik.aktivny
+					});
+				}
+			}
+
+			window.addEventListener("hashchange", nastavPodlaAdresy);
+			nastavPodlaAdresy();
+
+			return () => {
+			window.removeEventListener("hashchange", nastavPodlaAdresy);
+			};
+		}, [pracovnici]);
+
+		// Zobrazí alebo skryje existujúci detailový <div>.
+		const vybranyPracovnikExists = pracovnici.find(p => String(p.id) === String(vybranyId));
+
+		useEffect(() => {
+			detailElement.hidden = !vybranyPracovnikExists;
+		}, [vybranyPracovnikExists, detailElement]);
+
+		// Zapíše chybu do existujúceho odseku.
+		useEffect(() => {
+			const odsek = document.getElementById("someMessage");
+			odsek.textContent = chyba.trim() === "" ? "Vsetko OK" : chyba;
+		}, [chyba]);
+
+	async function ulozPracovnika(event) {
+		event.preventDefault();
+
+		if (!event.currentTarget.reportValidity()) {
+		return;
+		}
+
+		const upravenyPracovnik = {
+		id: vybranyPracovnik.id,
+		meno: formular.meno,
+		oddelenie: formular.oddelenie,
+		aktivny: formular.aktivny
+		};
+
+		try {
+		await volajApi("PUT", upravenyPracovnik);
+
+		nastavPracovnikov(povodni =>
+			povodni.map(p =>
+			p.id === upravenyPracovnik.id ? upravenyPracovnik : p
+			)
+		);
+
+		nastavChybu("");
+		} catch (error) {
+		nastavChybu(
+			"Pracovníka sa nepodarilo uložiť: " + error.message
+		);
+		}
+	}
+
+	const vybranyPracovnik = pracovnici.find(
+		p => String(p.id) === String(vybranyId)
+	);
+
+	const tabulka = (
+		<table>
+		<thead>
+			<tr>
+			<th>ID</th>
+			<th>Meno</th>
+			<th>Oddelenie</th>
+			<th>Aktívny</th>
+			<th>Detail</th>
+			</tr>
+		</thead>
+		<tbody>
+			{pracovnici.map(pracovnik => (
+			<tr key={pracovnik.id}>
+				<td>{pracovnik.id}</td>
+				<td>{pracovnik.meno}</td>
+				<td>{pracovnik.oddelenie}</td>
+				<td>{pracovnik.aktivny ? "Áno" : "Nie"}</td>
+				<td>
+				<a href={"#pracovnik/" + pracovnik.id}>Detail</a>
+				</td>
+			</tr>
+			))}
+		</tbody>
+		</table>
+	);
+
+	const detail = vybranyPracovnik && (
+		<form id="formular" noValidate onSubmit={ulozPracovnika}>
+		<h1>Detail pracovníka</h1>
+
+		<label htmlFor="pracovnik-id">ID</label>
+		<input id="pracovnik-id" type="text" value={vybranyPracovnik.id} readOnly />
+
+		<label htmlFor="meno">Meno</label>
+		<input id="meno" type="text" maxLength="100" required value={formular.meno}
+			onChange={event => nastavFormular({...formular, meno: event.target.value })}
+		/>
+
+		<label htmlFor="oddelenie">Oddelenie</label>
+		<select id="oddelenie" value={formular.oddelenie}
+			onChange={event => nastavFormular({...formular, oddelenie: event.target.value })}>
+			<option value="IT">IT</option>
+			<option value="Účtovníctvo">Účtovníctvo</option>
+			<option value="Výroba">Výroba</option>
+		</select>
+
+		<label htmlFor="stav">Stav</label>
+		<select id="stav" value={String(formular.aktivny)}
+			onChange={event => nastavFormular({...formular, aktivny: event.target.value === "true"})}>
+			<option value="true">Aktívny</option>
+			<option value="false">Neaktívny</option>
+		</select>
+
+		<div className="akcie">
+			<button type="submit">Uložiť</button>
+			<a href="#zoznam">Späť na zoznam</a>
+		</div>
+		</form>
+	);
+
+	return (
+		<>
+		{tabulka}
+		{detail && createPortal(detail, detailElement)}
+		</>
+	);
+	}
+
+    ReactDOM.createRoot( document.querySelector("#pracovnik-table") ).render(<CreateTable />);
+  </script>
+</body>
+</html>

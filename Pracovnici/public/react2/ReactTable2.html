@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <title>ReactTable2</title>
+  <link rel="icon" href="../favicona-enitech.png">
+  <style>
+    table {
+      border-collapse: collapse;
+    }
+
+    th, td {
+      border: 1px solid black;
+      padding: 5px 10px;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <div id="pracovnik-table"></div>
+
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+  <script src="../Pracovnik.js"></script>
+
+  <script>
+ 	 const pracovnici = [
+      {
+        "id": 1,
+        "meno": "Anna Nováková",
+        "oddelenie": "IT",
+        "aktivny": true
+      },
+      {
+        "id": 2,
+        "meno": "Peter Kováč",
+        "oddelenie": "Účtovníctvo",
+        "aktivny": true
+      },
+      {
+        "id": 3,
+        "meno": "Anna Malá",
+        "oddelenie": "Účtovníctvo",
+        "aktivny": false
+      },
+      {
+        "id": 4,
+        "meno": "Ján Horváth",
+        "oddelenie": "Výroba",
+        "aktivny": true
+      },
+      {
+        "id": 5,
+        "meno": "Eva Bieliková",
+        "oddelenie": "IT",
+        "aktivny": false
+      }
+    ];
+	let pracovniciMap = [];
+	pracovniciMap = pracovnici.map(Pracovnik.zObjektu);
+  </script>
+  <script type="text/babel">
+    function CreateTable() {
+      return (
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Meno</th>
+              <th>Oddelenie</th>
+              <th>Aktívny</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {pracovnici.map(pracovnik => (
+              <tr key={pracovnik.id}>
+                <td>{pracovnik.id}</td>
+                <td>{pracovnik.meno}</td>
+                <td>{pracovnik.oddelenie}</td>
+                <td>{pracovnik.aktivny ? "Áno" : "Nie"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      );
+    }
+
+    ReactDOM.createRoot(document.querySelector("#pracovnik-table")).render(<CreateTable />);
+  </script>
+</body>
+</html>
