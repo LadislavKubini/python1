@@ -18,26 +18,7 @@
 
 	<script type="text/babel">
     	const { useEffect, useState } = React;
-		let loadDB = true;
 		
-		async function volajApiOld(metoda, data) {  // napr. GET
-			const reply = await fetch("/api/pracovnici.php", {method: metoda});
-			let api_json;
-
-			try {
-				api_json = await reply.json();
-			} catch {
-				throw new Error("Server nevrátil platný JSON.");
-			}
-			if (!reply.ok) {
-				throw new Error(
-					api_json.chyba || "Požiadavka zlyhala: HTTP " + reply.status
-				);
-			}
-
-			return api_json;
-		}
-
 		async function volajApi(metoda, data) {
 			const nastavenia = { method: metoda }; // GET, PUT
 
@@ -68,11 +49,11 @@
 		}
 
 		function Main() {
-			console.log("Main() 1")
 			const [pracovnici, setPracovnici] = useState([]);
 			const [chyba, setChyba] = useState("");
 			const [sprava, setSprava] = useState("");
 			const [vybranyId, setVybranyId] = useState(null);
+			const [obnovitDB, setObnovitDB] = useState(0);
 
 			const bDetail = (vybranyId !== null);
 
@@ -81,14 +62,12 @@
 			);
 
 			function showDetail(id) { 
-				console.log("showDetail sprava:", JSON.stringify(sprava));
 				setVybranyId(id);
 				setSprava("");
 				setChyba("");
 			}
 
 			function showList() { 
-				console.log("showList sprava:", JSON.stringify(sprava));
 				setVybranyId(null);
 				setSprava("");
 				setChyba("");
@@ -109,24 +88,19 @@
 				}
 			}, [sprava]);
 
-			function LoadPracovnici() {
-				if (loadDB) {
-					async function GET_Pracovnici() {
-						console.log("GET_Pracovnici");
-						loadDB = false;
-						try {
-							const objekty = await nacitajPracovnikov();
-							setPracovnici(objekty);
-							setSprava("Pracovnici boli nacitani");
-						} catch (error) {
-							setChyba("Zoznam pracovníkov sa nepodarilo načítať: " + error.message);
-						}
+			useEffect(() => {
+				async function GET_Pracovnici() {
+					console.log("GET_Pracovnici");
+					try {
+						const objekty = await nacitajPracovnikov();
+						setPracovnici(objekty);
+						setSprava("Pracovnici boli nacitani");
+					} catch (error) {
+						setChyba("Zoznam pracovníkov sa nepodarilo načítať: " + error.message);
 					}
-					GET_Pracovnici();
 				}
-			}
-
-			LoadPracovnici();
+				GET_Pracovnici();
+			}, [obnovitDB]);
 
 			const tabulka = (
 				<div hidden={bDetail}>
@@ -174,7 +148,7 @@
 					try {
 						await volajApi("PUT", zmenenyPracovnik.toJSON());
 						setSprava("Zmeny boli uložené.");
-						loadDB = true;
+						setObnovitDB(hodnota => hodnota + 1);
 					} catch (error) {
 						setChyba("Zmeny sa nepodarilo uložiť: " + error.message);
 					}
@@ -218,7 +192,6 @@
 				""
 			);
 
-			console.log("Main() 2");
 			return (
 				<>
 					{tabulka}
