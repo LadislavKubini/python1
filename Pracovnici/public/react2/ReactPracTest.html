@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="sk">
+<head>
+    <meta charset="utf-8">
+    <title>ReactPracTest</title>
+    <link rel="icon" href="../favicona-enitech.png">
+    <link rel="stylesheet" href="../Pracovnici.css">
+</head>
+<body>
+    <div id="pracovniciTestId"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        async function callApi(operacia) {
+            const nastavenia = {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ operacia: operacia })
+            };
+
+            const reply = await fetch(
+                "/api/Pracovnici_TESTAPI.php", nastavenia
+            );
+
+            let api_json;
+
+            try {
+                api_json = await reply.json();
+            } catch {
+                throw new Error("Server nevrátil platný JSON.");
+            }
+
+            if (!reply.ok) {
+                throw new Error(
+                    api_json.chyba || "Požiadavka zlyhala: HTTP " + reply.status
+                );
+            }
+
+            return api_json;
+        }
+
+        function FC_Main() {
+            const [chyba, setChyba] = useState("");
+            const [sprava, setSprava] = useState("");
+            const [prebieha, setPrebieha] = useState(false);
+
+            async function vykonajOperaciu(operacia) {
+
+                if (operacia === "DELETEALL") {
+                    const potvrdenie = window.confirm(
+                        "Naozaj chcete vymazať všetkých pracovníkov?"
+                    );
+
+                    if (!potvrdenie) {
+                        return;
+                    }
+                }
+
+                setChyba("");
+                setSprava("");
+                setPrebieha(true);
+
+                try {
+                    const api_json = await callApi(operacia);
+
+                    setSprava(api_json.sprava);
+
+                } catch (error) {
+                    setChyba(
+                        operacia + ": " + error.message
+                    );
+                } finally {
+                    setPrebieha(false);
+                }
+            }
+
+            return (
+                <>
+                    <h1>Obnovenie testovacích údajov</h1>
+
+                    <p>
+                        <button type="button"
+                            disabled={prebieha}
+                            onClick={() => vykonajOperaciu("DELETEALL")}>
+                            DELETEALL
+                        </button>
+                        {" - Vymazanie všetkých pracovníkov"}
+                    </p>
+
+                    <p>
+                        <button type="button"
+                            disabled={prebieha}
+                            onClick={() => vykonajOperaciu("AUTOINCREMENT")}>
+                            AUTOINCREMENT
+                        </button>
+                        {" - Nastavenie AUTO_INCREMENT na 1"}
+                    </p>
+
+                    <p>
+                        <button type="button"
+                            disabled={prebieha}
+                            onClick={() => vykonajOperaciu("RESET")}>
+                            RESET
+                        </button>
+                        {" - Vloženie pôvodných pracovníkov podla obsahu ../povodniPracovnici-test-data.json"}
+                    </p>
+
+                    <hr />
+
+                    <p style={{color: "red"}}>{chyba}</p>
+                    <p style={{color: "green"}}>{sprava}</p>
+
+                    <p>
+                        <a href="ReactPrac.html">
+                            Späť na zoznam pracovníkov
+                        </a>
+                    </p>
+                </>
+            );
+        }
+
+        ReactDOM.createRoot(
+            document.querySelector("#pracovniciTestId")
+        ).render(<FC_Main />);
+
+    </script>
+</body>
+</html>

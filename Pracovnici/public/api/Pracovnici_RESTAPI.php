@@ -10,7 +10,6 @@ function odpoved($udaje, $stav = 200)
     exit;
 }
 
-
 // Nacitanie a kontrola vstupnych udajov pre PUT a POST.
 // Pri PUT (bEdit == true) sa kontroluje aj ID pracovnika.
 
