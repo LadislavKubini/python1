@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="sk">
+<head>
+	<meta charset="utf-8">
+	<title>TestChatGPT1</title>
+	<link rel="icon" href="../favicona-enitech.png">
+</head>
+<body>
+	<div id="root"></div>
+
+	<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+	<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+	<script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+
+	<script type="text/babel">
+		const { useEffect, useState } = React;
+
+		function App() {
+			const [numberExt, setNumberExt] = useState(0);
+
+			return (
+				<>
+				<div id="BlockExtId">
+					<p>numberExt: {numberExt}</p>
+				</div>
+
+				<div id="Block1Id">
+					<Main1
+					numberExt={numberExt}
+					setNumberExt={setNumberExt}
+					/>
+				</div>
+
+				<div id="Block2Id">
+					<Main2
+					numberExt={numberExt}
+					setNumberExt={setNumberExt}
+					/>
+				</div>
+				</>
+			);
+		}
+
+		function Main1({ numberExt, setNumberExt }) {
+			const [number1, setNumber1] = useState(0);
+
+			useEffect(() => {
+				console.log("useEffect number1:", number1);
+			}, [number1]);
+
+			return (
+				<div>
+					<p>number1: {number1}</p>
+					<p>numberExt: {numberExt}</p>
+					<button onClick={() => setNumber1(n => n + 1)}>Zvýšiť number1</button>
+					<button onClick={() => setNumberExt(n => n + 1)}>Zvýšiť spoločný numberExt</button>
+				</div>
+			);
+		}
+
+		function Main2({ numberExt, setNumberExt }) {
+			const [number2, setNumber2] = useState(0);
+
+			useEffect(() => {
+				console.log("useEffect number2:", number2);
+			}, [number2]);
+
+			return (
+				<div>
+					<p>number2: {number2}</p>
+					<p>numberExt: {numberExt}</p>
+					<button onClick={() => setNumber2(n => n + 1)}>Zvýšiť number2</button>
+					<button onClick={() => setNumberExt(n => n + 1)}>Zvýšiť spoločný numberExt</button>
+				</div>
+			);
+		}
+
+		ReactDOM.createRoot(document.querySelector("#root")).render(<App />);
+  	</script>
+</body>
+</html>

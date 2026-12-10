@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="sk">
+<head>
+	<meta charset="utf-8">
+	<title>ReactPrac</title>
+	<link rel="icon" href="../favicona-enitech.png">
+	<link rel="stylesheet" href="../Pracovnici.css">
+</head>
+<body>
+	<div id="pracovniciId"></div>
+
+	<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+	<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+	<script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+	<script src="../Pracovnik.js"></script>
+
+	<script type="text/babel">
+    	const { useEffect, useState } = React;
+
+		const ScreenType = Object.freeze({
+			TABLE: 0,
+			EDIT:  1,
+			NEW:   2
+		});
+
+		async function callApi(metoda, data) {
+			const nastavenia = { method: metoda }; // GET, PUT, POST, DELETE (podobne ako SQL SELECT, UPDATE, INSERT, DELETE)
+
+			if (data !== undefined) { // data obsahuje PUT, POST, DELETE
+				nastavenia.headers = { "Content-Type": "application/json" };
+				nastavenia.body = JSON.stringify(data);
+			}
+			const reply = await fetch("/api/Pracovnici_RESTAPI.php", nastavenia);
+			let api_json;
+
+			try {
+				api_json = await reply.json();
+			} catch {
+				throw new Error("Server nevrátil platný JSON.");
+			}
+			if (!reply.ok) {
+				throw new Error(
+					api_json.chyba || "Požiadavka zlyhala: HTTP " + reply.status
+				);
+			}
+
+			return api_json;
+		}
+
+		function FC_Main() {
+			const [pracovnici, setPracovnici] = useState([]);
+			const [chyba, setChyba] = useState("");
+			const [sprava, setSprava] = useState("");
+			const [vybranyId, setVybranyId] = useState(null);
+			const [obnovitDB, setObnovitDB] = useState(0);
+			const [screenType, setScreenType] = useState(ScreenType.TABLE);
+
+			// const bDetail = (vybranyId !== null);
+
+			useEffect(() => {
+				async function GET_Pracovnici() {
+					console.log("GET_Pracovnici");
+					try {
+						const prac_json = await callApi("GET");
+
+						const objekty = prac_json.map(udaj => Pracovnik.zObjektu(udaj));
+						setPracovnici(objekty);
+						console.log("Pracovnici boli nacitani");
+					} catch (error) {
+						setChyba("Zoznam pracovníkov sa nepodarilo načítať: " + error.message);
+					}
+				}
+
+				GET_Pracovnici();
+			}, [obnovitDB]);
+
+			return (
+				<>
+					<div>
+						<FC_TabulkaPrac
+							pracovnici={pracovnici}
+							setChyba={setChyba}
+							setSprava={setSprava}
+							setVybranyId={setVybranyId}
+							screenType={screenType}
+							setScreenType={setScreenType}
+						/>
+					</div>
+					<div>
+						<FC_DetailPrac
+							pracovnici={pracovnici}
+							setChyba={setChyba}
+							setSprava={setSprava}
+							vybranyId={vybranyId}
+							setVybranyId={setVybranyId}
+							setObnovitDB={setObnovitDB}
+							screenType={screenType}
+							setScreenType={setScreenType}
+						/>
+					</div>
+					<div>
+						<p> {chyba} </p>
+						<p> {sprava} </p>
+					</div>
+				</>
+			);
+		}
+
+		function FC_TabulkaPrac({pracovnici, setChyba, setSprava, setVybranyId, screenType, setScreenType}) {
+			function showDetail(id) { 
+				setVybranyId(id);
+		        setScreenType(ScreenType.EDIT);
+				setSprava("");
+				setChyba("");
+			}
+
+			function showNew() {
+				setVybranyId(null);
+				setScreenType(ScreenType.NEW);
+				setSprava("");
+				setChyba("");
+			}
+
+			function showObnovitTestUdaje() {
+				setSprava("");
+				setChyba("");
+			}
+
+			const tabulka = (
+				<div hidden={screenType !== ScreenType.TABLE}>
+					<table>
+						<thead>
+							<tr>
+								<th>ID</th>
+								<th>Meno</th>
+								<th>Oddelenie</th>
+								<th>Aktívny</th>
+								<th>Akcia</th>
+							</tr>
+						</thead>
+						<tbody>
+							{pracovnici.map(pracovnik => (
+								<tr key={pracovnik.id}>
+									<td>{pracovnik.id}</td>
+									<td>{pracovnik.meno}</td>
+									<td>{pracovnik.oddelenie}</td>
+									<td>{pracovnik.aktivny ? "Áno" : "Nie"}</td>
+									<td><button type="button" onClick={() => showDetail(pracovnik.id)}>Detail</button> </td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+					<div>
+						<p> <button type="button" onClick={() => showNew()}>Novy pracovnik</button> </p>
+						<p> <button type="button" onClick={() => showObnovitTestUdaje()}>Obnovit testovacie udaje</button> </p>
+					</div>
+				</div>
+			);
+			return tabulka;
+		}
+
+		function FC_DetailPrac({pracovnici, setChyba, setSprava, vybranyId, setVybranyId, setObnovitDB, screenType, setScreenType}) {
+			let vybranyPracovnik = null;
+
+			if (screenType === ScreenType.EDIT) {
+				vybranyPracovnik = pracovnici.find( pracovnik => (pracovnik.id === vybranyId) );
+			}
+			if (screenType === ScreenType.NEW) {
+				vybranyPracovnik = new Pracovnik(0, "", "IT",  true);
+			}
+
+			function showList() { 
+				setVybranyId(null);
+				setScreenType(ScreenType.TABLE);
+				setSprava("");
+				setChyba("");
+			}
+
+			async function zrusPracovnika() {
+				try {
+					if (vybranyPracovnik != null) {
+
+						const potvrdenie = window.confirm(
+							`Naozaj chcete vymazať pracovníka ${vybranyPracovnik.meno} (ID = ${vybranyPracovnik.id})?`
+						);
+
+						if (!potvrdenie) {
+							return;
+						}
+
+						await callApi("DELETE", vybranyPracovnik.toJSON());
+						setSprava("Pracovnik bol zruseny, id = " + vybranyPracovnik.id);
+						setChyba("");
+						setVybranyId(null);
+						setScreenType(ScreenType.TABLE);
+						setObnovitDB(hodnota => hodnota + 1);
+					}
+					else {
+						setChyba("Chyba - pracovník nebol nájdený.");
+					}
+				} catch (error) {
+					setChyba("Pracovníka sa nepodarilo vymazať: " + error.message);
+				}
+			}
+			
+			async function ulozPracovnika(event) {
+				event.preventDefault();
+			    setChyba("");
+			    setSprava("");
+
+				const udajeFormulara = new FormData(event.currentTarget);
+
+				const meno = udajeFormulara.get("meno");
+				const oddelenie = udajeFormulara.get("oddelenie");
+				const aktivny = udajeFormulara.get("aktivny") === "true";
+
+				const zmenenyPracovnik = new Pracovnik(
+					vybranyPracovnik.id,
+					meno,
+					oddelenie,
+					aktivny
+				);
+
+				try {
+					if (screenType === ScreenType.EDIT) {
+						if (zmenenyPracovnik.equals(vybranyPracovnik)) {
+							setChyba("Nič sa neuložilo, žiadna zmena v údajoch.");
+							return;
+						}
+						await callApi("PUT", zmenenyPracovnik.toJSON());
+						setSprava("Zmeny boli uložené.");
+					}
+					else if (screenType === ScreenType.NEW) {
+						await callApi("POST", {
+							meno: meno,
+							oddelenie: oddelenie,
+							aktivny: aktivny
+						});
+						setSprava("Nový pracovník bol vytvorený.");
+						setVybranyId(null);
+						setScreenType(ScreenType.TABLE);
+					}
+
+					setObnovitDB(hodnota => hodnota + 1);
+
+				} catch (error) {
+					setChyba("Údaje sa nepodarilo uložiť: " + error.message);
+				}
+			}
+
+			const detailForm = vybranyPracovnik ? (
+				<div hidden={screenType == ScreenType.TABLE}>
+					<form id="formular" key={screenType + "-" + vybranyPracovnik.id} noValidate onSubmit={ulozPracovnika}>
+						<h1>Detail pracovníka</h1>
+
+						<label htmlFor="pracovnik-id">ID</label>
+						<input id="pracovnik-id" type="text" value={vybranyPracovnik.id} readOnly />
+
+						<label htmlFor="meno">Meno</label>
+						<input id="meno" name="meno" type="text" maxLength="100" required defaultValue={vybranyPracovnik.meno}/>
+
+						<label htmlFor="oddelenie">Oddelenie</label>
+						<select id="oddelenie" name="oddelenie" defaultValue={vybranyPracovnik.oddelenie}>
+							<option value="IT">IT</option>
+							<option value="Účtovníctvo">Účtovníctvo</option>
+							<option value="Výroba">Výroba</option>
+						</select>
+
+						<label htmlFor="aktivny">Stav</label>
+						<select id="aktivny" name="aktivny" defaultValue={String(vybranyPracovnik.aktivny)}>
+							<option value="true">Aktívny</option>
+							<option value="false">Neaktívny</option>
+						</select>
+
+						<div className="akcie">
+							<button type="button" onClick={showList}>Späť na zoznam</button> 
+							<button type="submit">Uložiť</button>
+							{screenType === ScreenType.EDIT && (
+								<button type="button" onClick={zrusPracovnika}>
+									Vymazať pracovníka
+								</button>
+							)}
+						</div>
+					</form>
+				</div>
+			) : (
+				""
+			);
+			return detailForm;
+		}
+
+		ReactDOM.createRoot( document.querySelector("#pracovniciId") ).render(<FC_Main />);
+  </script>
+</body>
+</html>

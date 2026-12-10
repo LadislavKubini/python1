@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="sk">
+
+<head>
+	<meta charset="utf-8">
+	<title>TestReact2.html</title>
+	<link rel="icon" href="../favicona-enitech.png">
+</head>
+
+<body>
+	<div id="BlockExtId"></div>
+
+	<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+	<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+	<script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+
+	<script type="text/babel">
+		const { useEffect, useState } = React;
+
+		function Main() {
+			const [numberExt, setNumberExt] = useState(0);
+
+			const riadokExt = (
+				<>
+					<div id="Block1Id">
+						<Main1
+							numberExt={numberExt}
+							setNumberExt={setNumberExt}
+						/>
+					</div>
+
+					<div id="Block2Id">
+						<Main2
+							numberExt={numberExt}
+							setNumberExt={setNumberExt}
+						/>
+					</div>
+
+					<div id="BlockExtId">
+						<p>numberExt: {numberExt}</p>
+					</div>
+				</>
+			);
+			return riadokExt;
+		}
+
+		function Main1({numberExt, setNumberExt}) {
+			console.log("Main1");
+
+			const [number1, setNumber1] = useState(0);
+
+			useEffect(() => {
+				console.log("useEffect number1");
+			}, [number1]);
+
+			const riadok = (
+				<div>
+					<p>number1: {number1}</p>
+					<p>numberExt: {numberExt}</p>
+					<p>
+						<button id="btn1" type="button" onClick={() => setNumber1(hodnota => hodnota + 1)}>button 1</button>
+						<button id="btnext1" type="button" onClick={() => setNumberExt(hodnota => hodnota + 1)}>button ext</button>
+					</p>
+					<p>Toto je obycajny text 1</p>
+				</div>
+			);
+			return riadok;
+		}
+
+		function Main2({numberExt, setNumberExt}) {
+			console.log("Main2");
+			const [number2, setNumber2] = useState(0);
+
+			useEffect(() => {
+							console.log("useEffect number2");
+			}, [number2]);
+
+			const riadok = (
+				<div>
+					<p>number2: {number2}</p>
+					<p>numberExt: {numberExt}</p>
+					<p>
+						<button id="btn2" type="button" onClick={() => setNumber2(hodnota => hodnota + 1)}>button 2</button>
+						<button id="btnext2" type="button" onClick={() => setNumberExt(hodnota => hodnota + 1)}>button ext</button>
+					</p>
+					<p>Toto je obycajny text 2</p>
+				</div>
+			);
+			return riadok;
+		}
+
+		ReactDOM.createRoot(document.querySelector("#BlockExtId")).render(<Main />);
+	</script>
+</body>
+
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="sk">
+<head>
+	<meta charset="utf-8">
+	<title>TestReact1.html</title>
+	<link rel="icon" href="../favicona-enitech.png">
+</head>
+<body>
+  <div id="Block1Id"></div>
+  <div id="Block2Id"></div>
+
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
+
+  <script type="text/babel">
+    const { useEffect, useState } = React;
+
+    function Main1() {
+      console.log("Main1");
+
+      const [chyba, setChyba] = useState(0);
+      const [number, setNumber] = useState(0);
+
+      useEffect(() => {
+        console.log("useEffect chyba 1");
+      }, [chyba]);
+
+      useEffect(() => {
+        console.log("useEffect number 1");
+      }, [number]);
+
+      const riadok = (
+        <div>
+          <p>chyba 1: {chyba}</p>
+          <p>number 1: {number}</p>
+          <p>
+            <button id="btn1" type="button" onClick={() => setChyba(hodnota => hodnota + 1)}>button 1</button>
+            <button id="btn2" type="button" onClick={() => setNumber(hodnota => hodnota + 1)}>button 2</button>
+          </p>
+          <p>Toto je obycajny text 1</p>
+        </div>
+      );
+      return riadok;
+    }
+
+	function Main2() {
+      console.log("Main2");
+
+      const [chyba, setChyba] = useState(0);
+      const [number, setNumber] = useState(0);
+
+      useEffect(() => {
+        console.log("useEffect chyba 2");
+      }, [chyba]);
+
+      useEffect(() => {
+        console.log("useEffect number 2");
+      }, [number]);
+
+      const riadok = (
+        <div>
+          <p>chyba 2: {chyba}</p>
+          <p>number 2: {number}</p>
+          <p>
+            <button id="btn3" type="button" onClick={() => setChyba(hodnota => hodnota + 1)}>button 3</button>
+            <button id="btn4" type="button" onClick={() => setNumber(hodnota => hodnota + 1)}>button 4</button>
+          </p>
+          <p>Toto je obycajny text 2</p>
+        </div>
+      );
+      return riadok;
+    }
+
+    ReactDOM.createRoot(document.querySelector("#Block1Id")).render(<Main1 />);
+    ReactDOM.createRoot(document.querySelector("#Block2Id")).render(<Main2 />);
+  </script>
+</body>
+</html>
