@@ -3,6 +3,14 @@
 
 header('Content-Type: application/json; charset=utf-8');
 
+function debug($udaje, $subor, $riadok)
+{
+    error_log(
+        basename($subor) . ":" . $riadok . " " .
+        var_export($udaje, true)
+    );
+}
+
 function odpoved($udaje, $stav = 200)
 {
     http_response_code($stav);
@@ -13,13 +21,15 @@ function odpoved($udaje, $stav = 200)
 // Nacitanie a kontrola vstupnych udajov pre PUT a POST.
 // Pri PUT (bEdit == true) sa kontroluje aj ID pracovnika.
 
-function nacitajAOverUdaje($bEdit)
+function read_Validate_Pracovnik_json($bEdit)
 {
     $udaje = json_decode(file_get_contents('php://input'), true);
+	debug($udaje, __FILE__, __LINE__);
 
     if (!is_array($udaje)) { odpoved(['chyba' => 'Požiadavka neobsahuje platný JSON.'], 400); }
 
-    $id = null;
+    // $id = null;
+	$id = isset($udaje['id']) ? $udaje['id'] : null;
     $meno = $udaje['meno'] ?? null;
     $oddelenie = $udaje['oddelenie'] ?? null;
     $aktivny = $udaje['aktivny'] ?? null;
@@ -28,8 +38,8 @@ function nacitajAOverUdaje($bEdit)
 
     if ($bEdit) {
         $id = filter_var(
-            $udaje['id'] ?? null,
-            FILTER_VALIDATE_INT
+            $udaje['id'] ?? null,  // je to skratenym zapisom isset($udaje['id']) ? $udaje['id'] : null
+            FILTER_VALIDATE_INT    // tento parameter akceptuje 3, "3", ale nie "abc" ani null (v tomto pripade $id bude false)
         );
 
         if ($id === false || $id === null || $id < 1) { odpoved(['chyba' => 'Neplatné ID pracovníka.'], 400); }
@@ -51,7 +61,6 @@ function nacitajAOverUdaje($bEdit)
         'aktivny' => $aktivny,
     ];
 }
-
 
 try {
     $pdo = require __DIR__ . '/../../config/db.php';
@@ -84,7 +93,7 @@ try {
 //===============================================================================
     if ($metoda === 'PUT') { // PUT - editovanie existujuceho pracovnika
 
-        $udaje = nacitajAOverUdaje(true);
+        $udaje = read_Validate_Pracovnik_json(true);
 
         $id = $udaje['id'];
         $meno = $udaje['meno'];
@@ -128,9 +137,13 @@ try {
 //===============================================================================
     if ($metoda === 'POST') { // POST - vytvorenie noveho pracovnika
 
-        $udaje = nacitajAOverUdaje(false);
+        $udaje = read_Validate_Pracovnik_json(false);
+	    // $udaje = json_decode(file_get_contents('php://input'), true);
+		debug($udaje, __FILE__, __LINE__);
 
-        $meno = $udaje['meno'];
+
+ 		$id = $udaje['id'] ?? null;
+		$meno = $udaje['meno'];
         $oddelenie = $udaje['oddelenie'];
         $aktivny = $udaje['aktivny'];
 
@@ -138,12 +151,13 @@ try {
 
         $zapis = $pdo->prepare(
             'INSERT INTO Pracovnici
-                (meno, oddelenie, aktivny)
+                (id, meno, oddelenie, aktivny)
              VALUES
-                (:meno, :oddelenie, :aktivny)'
+                (:id, :meno, :oddelenie, :aktivny)'
         );
 
         $zapis->execute([
+			'id' => $id,
             'meno' => $meno,
             'oddelenie' => $oddelenie,
             'aktivny' => $aktivny ? 1 : 0,
@@ -195,7 +209,7 @@ try {
 
 } catch (Throwable $chyba) {
 
-    error_log($chyba->getMessage());
+    error_log((string) $chyba); // parameter "string" podrobne rozpise chybu, vratane cisla riadku a stack trace
 
     odpoved([
         'chyba' => 'Chyba servera alebo pripojenia k databáze.'
