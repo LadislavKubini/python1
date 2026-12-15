@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="sk">
 <head>
@@ -23,11 +24,11 @@
 			NEW:   2
 		});
 
-		async function callApi(metoda, data) {
+		async function callApi(metoda, data, csrf) {
 			const nastavenia = { method: metoda }; // GET, PUT, POST, DELETE (podobne ako SQL SELECT, UPDATE, INSERT, DELETE)
 
 			if (data !== undefined) { // data obsahuje PUT, POST, DELETE
-				nastavenia.headers = { "Content-Type": "application/json" };
+				nastavenia.headers = { "Content-Type": "application/json", "X-CSRF-Token": csrf };
 				nastavenia.body = JSON.stringify(data);
 			}
 			const reply = await fetch("/api/Pracovnici_RESTAPI.php", nastavenia);
@@ -47,6 +48,14 @@
 			return api_json;
 		}
 
+		async function callUserAPI() {
+			const reply = await fetch("/api/UserAPI.php", { cache: "no-store" });
+			if (!reply.ok) {
+				throw new Error("Nepodarilo sa zistiť používateľa.");
+			}
+			return await reply.json();
+		}
+
 		function FC_Main() {
 			const [pracovnici, setPracovnici] = useState([]);
 			const [chyba, setChyba] = useState("");
@@ -54,8 +63,26 @@
 			const [vybranyId, setVybranyId] = useState(null);
 			const [obnovitDB, setObnovitDB] = useState(0);
 			const [screenType, setScreenType] = useState(ScreenType.TABLE);
+			const [user, setUser] = useState({ username: null, role: null, csrf: "" });
+
+			const bView = (user.role === "View" || user.role === "Edit" || user.role === "Admin");
+			const bEdit = (user.role === "Edit" || user.role === "Admin");
+			const bAdmin = (user.role === "Admin");
 
 			// const bDetail = (vybranyId !== null);
+
+			useEffect(() => {
+				async function GET_User() {
+					try {
+						const user_json = await callUserAPI();
+						setUser(user_json);
+					} catch (error) {
+						setChyba("Používateľa sa nepodarilo načítať: " + error.message);
+					}
+				}
+
+				GET_User();
+			}, []);
 
 			useEffect(() => {
 				async function GET_Pracovnici() {
@@ -77,6 +104,9 @@
 			return (
 				<>
 					<div>
+						<FC_User user={user} />
+					</div>
+					<div>
 						<FC_TabulkaPrac
 							pracovnici={pracovnici}
 							setChyba={setChyba}
@@ -84,6 +114,9 @@
 							setVybranyId={setVybranyId}
 							screenType={screenType}
 							setScreenType={setScreenType}
+							bView={bView}
+							bEdit={bEdit}
+							bAdmin={bAdmin}
 						/>
 					</div>
 					<div>
@@ -96,6 +129,9 @@
 							setObnovitDB={setObnovitDB}
 							screenType={screenType}
 							setScreenType={setScreenType}
+							bView={bView}
+							bEdit={bEdit}
+							csrf={user.csrf}
 						/>
 					</div>
 					<div>
@@ -106,8 +142,27 @@
 			);
 		}
 
-		function FC_TabulkaPrac({pracovnici, setChyba, setSprava, setVybranyId, screenType, setScreenType}) {
+		function FC_User({user}) {
+			if (user.username === null) {
+				return (
+					<p> Neprihlásený používateľ | <a href="LoginPrac.php">Prihlásiť</a> </p>
+				);
+			}
+
+			return (
+				<div>
+					Používateľ: <b>{user.username}</b> | Rola: <b>{user.role}</b>
+					<form method="POST" action="LogoutPrac.php" style={{display: "inline", marginLeft: "15px"}}>
+						<input type="hidden" name="csrf" value={user.csrf}/>
+						<button type="submit">Odhlásiť</button>
+					</form>
+				</div>
+			);
+		}
+
+		function FC_TabulkaPrac({pracovnici, setChyba, setSprava, setVybranyId, screenType, setScreenType, bView, bEdit, bAdmin}) {
 			function showDetail(id) { 
+				if (!bView) return;
 				setVybranyId(id);
 		        setScreenType(ScreenType.EDIT);
 				setSprava("");
@@ -115,6 +170,7 @@
 			}
 
 			function showNew() {
+				if (!bEdit) return;
 				setVybranyId(null);
 				setScreenType(ScreenType.NEW);
 				setSprava("");
@@ -122,8 +178,10 @@
 			}
 
 			function showObnovitTestUdaje() {
+				if (!bAdmin) return;
 				setSprava("");
 				setChyba("");
+				window.location.href = "ReactPracTest.html";
 			}
 
 			const tabulka = (
@@ -135,7 +193,7 @@
 								<th>Meno</th>
 								<th>Oddelenie</th>
 								<th>Aktívny</th>
-								<th>Akcia</th>
+								{bView && <th>Akcia</th>}
 							</tr>
 						</thead>
 						<tbody>
@@ -145,27 +203,27 @@
 									<td>{pracovnik.meno}</td>
 									<td>{pracovnik.oddelenie}</td>
 									<td>{pracovnik.aktivny ? "Áno" : "Nie"}</td>
-									<td><button type="button" onClick={() => showDetail(pracovnik.id)}>Detail</button> </td>
+									{bView && <td><button type="button" onClick={() => showDetail(pracovnik.id)}>Detail</button> </td>}
 								</tr>
 							))}
 						</tbody>
 					</table>
 					<div>
-						<p> <button type="button" onClick={() => showNew()}>Novy pracovnik</button> </p>
-						<p> <button type="button" onClick={() => showObnovitTestUdaje()}>Obnovit testovacie udaje</button> </p>
+						{bEdit && <p> <button type="button" onClick={() => showNew()}>Novy pracovnik</button> </p>}
+						{bAdmin && <p> <button type="button" onClick={() => showObnovitTestUdaje()}>Obnovit testovacie udaje</button> </p>}
 					</div>
 				</div>
 			);
 			return tabulka;
 		}
 
-		function FC_DetailPrac({pracovnici, setChyba, setSprava, vybranyId, setVybranyId, setObnovitDB, screenType, setScreenType}) {
+		function FC_DetailPrac({pracovnici, setChyba, setSprava, vybranyId, setVybranyId, setObnovitDB, screenType, setScreenType, bView, bEdit, csrf}) {
 			let vybranyPracovnik = null;
 
-			if (screenType === ScreenType.EDIT) {
+			if (bView && screenType === ScreenType.EDIT) {
 				vybranyPracovnik = pracovnici.find( pracovnik => (pracovnik.id === vybranyId) );
 			}
-			if (screenType === ScreenType.NEW) {
+			if (bEdit && screenType === ScreenType.NEW) {
 				vybranyPracovnik = new Pracovnik(0, "", "IT",  true);
 			}
 
@@ -177,6 +235,7 @@
 			}
 
 			async function zrusPracovnika() {
+				if (!bEdit) return;
 				try {
 					if (vybranyPracovnik != null) {
 
@@ -188,7 +247,7 @@
 							return;
 						}
 
-						await callApi("DELETE", vybranyPracovnik.toJSON());
+						await callApi("DELETE", vybranyPracovnik.toJSON(), csrf);
 						setSprava("Pracovnik bol zruseny, id = " + vybranyPracovnik.id);
 						setChyba("");
 						setVybranyId(null);
@@ -205,6 +264,7 @@
 			
 			async function ulozPracovnika(event) {
 				event.preventDefault();
+				if (!bEdit) return;
 			    setChyba("");
 			    setSprava("");
 
@@ -227,7 +287,7 @@
 							setChyba("Nič sa neuložilo, žiadna zmena v údajoch.");
 							return;
 						}
-						await callApi("PUT", zmenenyPracovnik.toJSON());
+						await callApi("PUT", zmenenyPracovnik.toJSON(), csrf);
 						setSprava("Zmeny boli uložené.");
 					}
 					else if (screenType === ScreenType.NEW) {
@@ -235,7 +295,7 @@
 							meno: meno,
 							oddelenie: oddelenie,
 							aktivny: aktivny
-						});
+						}, csrf);
 						setSprava("Nový pracovník bol vytvorený.");
 						setVybranyId(null);
 						setScreenType(ScreenType.TABLE);
@@ -257,25 +317,25 @@
 						<input id="pracovnik-id" type="text" value={vybranyPracovnik.id} readOnly />
 
 						<label htmlFor="meno">Meno</label>
-						<input id="meno" name="meno" type="text" maxLength="100" required defaultValue={vybranyPracovnik.meno}/>
+						<input id="meno" name="meno" type="text" maxLength="100" required defaultValue={vybranyPracovnik.meno} readOnly={!bEdit}/>
 
 						<label htmlFor="oddelenie">Oddelenie</label>
-						<select id="oddelenie" name="oddelenie" defaultValue={vybranyPracovnik.oddelenie}>
+						<select id="oddelenie" name="oddelenie" defaultValue={vybranyPracovnik.oddelenie} disabled={!bEdit}>
 							<option value="IT">IT</option>
 							<option value="Účtovníctvo">Účtovníctvo</option>
 							<option value="Výroba">Výroba</option>
 						</select>
 
 						<label htmlFor="aktivny">Stav</label>
-						<select id="aktivny" name="aktivny" defaultValue={String(vybranyPracovnik.aktivny)}>
+						<select id="aktivny" name="aktivny" defaultValue={String(vybranyPracovnik.aktivny)} disabled={!bEdit}>
 							<option value="true">Aktívny</option>
 							<option value="false">Neaktívny</option>
 						</select>
 
 						<div className="akcie">
 							<button type="button" onClick={showList}>Späť na zoznam</button> 
-							<button type="submit">Uložiť</button>
-							{screenType === ScreenType.EDIT && (
+							{bEdit && <button type="submit">Uložiť</button>}
+							{bEdit && screenType === ScreenType.EDIT && (
 								<button type="button" onClick={zrusPracovnika}>
 									Vymazať pracovníka
 								</button>
