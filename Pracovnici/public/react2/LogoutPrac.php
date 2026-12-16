@@ -8,7 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$csrf = $_POST['csrf'] ?? '';
+$csrf = $_POST['csrf'] ?? ''; // je to premenna javascriptu v browseri uzivatela a pride z formulara ako hidden premenna
 
 if (!is_string($csrf) ||
     !hash_equals($_SESSION['csrf'], $csrf)) {
@@ -17,17 +17,17 @@ if (!is_string($csrf) ||
     exit('Neplatná požiadavka.');
 }
 
-$_SESSION = [];
+$_SESSION = []; // vymazanie session v RAM servera
 
-setcookie(session_name(), '', [
-    'expires' => time() - 3600,
+setcookie(session_name(), '', [ // toto cookie sa odosle browseru uzivatela
+    'expires' => time() - 3600, // je oznacene ako expirovane uz pre 1 hodinou
     'path' => '/',
     'httponly' => true,
     'secure' => false,
     'samesite' => 'Lax'
 ]);
 
-session_destroy();
+session_destroy(); // vymazanie session na disku servera
 
 header('Location: ReactPrac.html', true, 303);
 exit;
