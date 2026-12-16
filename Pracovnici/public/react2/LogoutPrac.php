@@ -8,8 +8,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-$csrf = $_POST['csrf'] ?? ''; // je to premenna javascriptu v browseri uzivatela a pride z formulara ako hidden premenna
-
+$csrf = $_POST['csrf'] ?? ''; // je to premenna javascriptu v browseri uzivatela a pride z formulara ako hidden premenna 
+                              // tuto premennu povodne vytvoril 
 if (!is_string($csrf) ||
     !hash_equals($_SESSION['csrf'], $csrf)) {
 

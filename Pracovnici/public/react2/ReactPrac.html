@@ -31,7 +31,7 @@
 				nastavenia.headers = { "Content-Type": "application/json", "X-CSRF-Token": csrf };
 				nastavenia.body = JSON.stringify(data);
 			}
-			const reply = await fetch("/api/Pracovnici_RESTAPI.php", nastavenia);
+			const reply = await fetch("/api/Pracovnici_RestAPI.php", nastavenia);
 			let api_json;
 
 			try {
