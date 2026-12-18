@@ -1,0 +1,49 @@
+
+<!doctype html>
+<html lang="sk">
+
+<head>
+    <meta charset="utf-8">
+    <title>Prihlásenie</title>
+    <link rel="icon" href="../favicona-enitech.png">
+    <link rel="stylesheet" href="../Pracovnici.css">
+</head>
+
+<body>
+
+    <h1>Prihlásenie používateľa</h1>
+
+    <form method="POST" action="LoginPrac.php">
+
+        <input type="hidden" name="csrf"
+               value="b5a74d73fa96b98aec31ead3978c786507bfbc3f68946a123081dd7d1bff8067">
+
+        <p>
+            <label>
+                Username:
+                <input type="text" name="username"
+                       autocomplete="username" required>
+            </label>
+        </p>
+
+        <p>
+            <label>
+                Password:
+                <input type="password" name="password"
+                       autocomplete="current-password" required>
+            </label>
+        </p>
+
+        <button type="submit">Prihlásiť</button>
+
+    </form>
+
+    <p style="color:red">
+            </p>
+
+    <p>
+        <a href="ReactPrac.html">Späť na zoznam</a>
+    </p>
+
+</body>
+</html>
