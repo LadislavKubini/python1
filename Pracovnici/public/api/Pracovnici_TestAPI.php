@@ -9,6 +9,13 @@ function odpoved($udaje, $stav = 200)
 }
 
 try {
+	session_start();
+
+	if (!isset($_SESSION["user_id"])) {
+    	odpoved(["chyba" => "Nie ste prihlásený."], 401);
+		exit;
+	}
+
 	$pdo = require __DIR__ . '/../../config/db.php';
 	$metoda = $_SERVER['REQUEST_METHOD'] ?? ''; // DELETEALL, AUTOINCREMENT, RESET
 
@@ -18,16 +25,21 @@ try {
 		"AUTOINCREMENT" => ["Admin"],
 		"RESET" => ["Admin"]
 	];
-	if (!in_array($role, ($povolene[$metoda] ?? []), true)) {
-		odpoved(["chyba" => "Nemáte oprávnenie."], 403);
-		exit;
-	}
 
 	if ($metoda === 'POST') {
 
 		$udaje = json_decode(file_get_contents('php://input'), true);
+		error_log("DEBUG -> Udaje: " . json_encode($udaje));
 
 		$operacia = $udaje['operacia'] ?? '';
+        if (!in_array($role, ($povolene[$operacia] ?? []), true)) {
+			odpoved(["chyba" => "Nemáte oprávnenie."], 403);
+			exit;
+		}
+		// if (!$_SESSION["csrf"] === $udaje["csrf"]) {
+		// 	odpoved(["chyba" => "Csrf sa nezhoduje."], 404);
+		// 	exit;
+		// }
 
 		switch ($operacia) {
 
